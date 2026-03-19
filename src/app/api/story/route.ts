@@ -1,0 +1,11 @@
+import { NextResponse } from "next/server";import OpenAI from "openai";
+const openai=new OpenAI({apiKey:process.env.OPENAI_API_KEY||""});
+export async function POST(request:Request){
+  try{const{child_name,theme,lesson,animal_companion,favorite_color,age}=await request.json();
+    const completion=await openai.chat.completions.create({model:"gpt-4o",max_tokens:2000,response_format:{type:"json_object"},
+      messages:[{role:"system",content:`You are Story Spark — a master children's storyteller. Write a bedtime story for a ${age||4}-year-old named ${child_name}. Theme: ${theme}. Companion: ${animal_companion||"a friendly bunny"}. Color: ${favorite_color||"blue"}. Lesson: ${lesson}. RULES: 1. ${child_name} is ALWAYS the hero. 2. Age-appropriate vocabulary. 3. NEVER scary. 4. 8-10 pages of 3-4 sentences each. 5. Weave lesson naturally. 6. End sleepy and safe. 7. Use sensory language. 8. NEVER reference real brands. Return JSON: {"title":"magical title with child's name","pages":[{"text":"","scene_mood":"starlit|warm|exciting|calm|cozy"}],"final_page":"Goodnight, ${child_name}. You were so brave today. 🌙","lesson_woven":"how lesson appeared"}`},
+        {role:"user",content:`Create tonight's story for ${child_name}.`}]});
+    const c=completion.choices[0]?.message?.content||"{}";let result;try{result=JSON.parse(c)}catch{result={title:`The Night ${child_name} Found a Star`,pages:[{text:`Once upon a time, ${child_name} looked out the window and saw the brightest star.`,scene_mood:"starlit"},{text:`"I wonder what's up there," ${child_name} whispered. A friendly bunny appeared and said, "Let's find out!"`,scene_mood:"exciting"},{text:`Together they floated up, up, up into the sky. The stars twinkled hello.`,scene_mood:"warm"},{text:`${child_name} was brave and kind, sharing starlight with everyone they met.`,scene_mood:"warm"},{text:`As they floated back to bed, ${child_name} felt warm and safe and sleepy.`,scene_mood:"cozy"}],final_page:`Goodnight, ${child_name}. You were wonderful today. 🌙`,lesson_woven:"Being brave and kind"}}
+    return NextResponse.json(result);
+  }catch{return NextResponse.json({title:"A Starlit Adventure",pages:[{text:"Once upon a time, a brave child looked at the stars...",scene_mood:"starlit"}],final_page:"Goodnight, brave one. Sweet dreams. 🌙",lesson_woven:"Bravery"});}
+}
